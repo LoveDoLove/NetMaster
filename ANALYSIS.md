@@ -59,3 +59,17 @@ The migration to PowerShell was driven by:
 - **Version**: 3.2
 - **Status**: Stable. Public IP detection improved with dual v4/v6 checks and IPv6 disable toggle.
 - **Known Issues**: None active.
+
+## Recent Analysis (summary)
+
+- Date: 2026-03-25
+- Actions performed:
+  - Reviewed workspace `winutil` README and structure to align patterns and build practices (winutil uses a Compile.ps1 and modular PS files).
+  - Read existing prompt guidance in `PROMPT_GUIDE.md` and updated it to require the analysis order: (1) repo, (2) prompt files, (3) apply rules and keep history.
+  - Added Main Page required status items and noted temporary features that must not show in the PowerShell UI.
+
+## Next steps (for rewriting `NetMaster.ps1`)
+
+1. Use PowerShell-centric design: prefer `Get-Net*`/`Set-Net*` cmdlets, `Try/Catch`, and self-elevation patterns.
+2. Reference `winutil` patterns (modular files + `Compile.ps1`) when refactoring — consider a similar modular layout and a build/compile step to produce a single distributable `NetMaster.ps1`.
+3. When requesting actual code rewrites, provide a prioritized feature list and any constraints (e.g., supported PowerShell version, target Windows versions).

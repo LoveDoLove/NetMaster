@@ -6,6 +6,12 @@ This guide outlines the standards, best practices, and context for generating pr
 
 LDL NetMaster is a PowerShell-based network dashboard for Windows. It allows users to manage gateways, DNS, and troubleshoot connectivity.
 
+## Required Analysis Order
+
+- 1) Analyze the project repository and referenced projects (notably `winutil`) to gather implementation patterns and existing tooling.
+- 2) Analyze all prompt files and guides in the workspace (this file, `ANALYSIS.md`, and any `.prompt.md` files) to preserve intent and history.
+- 3) Apply the Rules below when authoring new prompts or making code changes. Always keep a clear history of analyses in `PROMPT_HISTORY.md` or `ANALYSIS.md`.
+
 ## Core Guidelines
 
 ### 1. Technology Stack
@@ -57,6 +63,24 @@ When requesting changes, reference these specific components:
 - "Update the **Diagnostics** module..."
 - "Refine the **Gateway logic**..."
 - "Fix the **IPv6 leak**..."
+
+## Main Page: Required Status Items
+
+The main page (PowerShell UI) must display the following items:
+
+- Current IP
+- DNS
+- Public IP (IPv4/IPv6)
+- Gateway
+- IPv6 Status
+
+Notes: The following legacy/temporary features exist in the spec but MUST NOT be shown in the PowerShell UI (they are listed here only for planning/future reference):
+
+- Switch to Fiber (EX510) [192.168.1.254] [Temp Remove] [Do not show in the powershell]
+- Switch to 4G (c5v) [192.168.1.1] [Temp Remove] [Do not show in the powershell]
+- Dual Gateway (Failover) [Primary: Fiber / Backup: 4G] [Temp Remove] [Do not show in the powershell]
+
+When creating prompts to rewrite `NetMaster.ps1`, explicitly state "analyze repo first, then prompts" so the agent maintains the required ordering and preserves history.
 
 ## Reference: Common Commands
 
