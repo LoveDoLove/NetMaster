@@ -96,3 +96,64 @@ The migration to PowerShell was driven by:
 - Finally: "History: appended to `ANALYSIS.md` on YYYY-MM-DD by [agent name]."
 
 All new analyses must be appended with a date and short signature so the history is traceable.
+
+---
+
+## Analysis Entry — 2026-03-29 (Antigravity / v5.0 Rewrite)
+
+### Actions Performed
+
+1. **Reviewed `winutil/`**: Inspected `Compile.ps1` (modular dot-source + single file compile pattern), `Invoke-WPFFixesNetwork.ps1` (winsock/winhttp/IP reset via `Start-Process netsh`). Key patterns: `Invoke-*` function naming, `Try/Catch` everywhere, progress tracking.
+
+2. **Reviewed prompt files**: `PROMPT_GUIDE.md` (analysis order, Friendly Horizon design philosophy, PowerShell-first rules), `ANALYSIS.md` (history of decisions, append-only rule).
+
+3. **Identified v4.0 issues**:
+   - Fiber/4G/Dual GW still showing in menu (spec: TEMP REMOVE)
+   - DNS Switcher only had 3 options; spec requires Quad9 + CF+Google combo
+   - Main page had no live network status (spec requires IP, DNS, Public IP, Gateway, IPv6 Status)
+   - Network Reset missing winsock/proxy/IP stack reset (winutil pattern)
+   - Continuous Ping used raw `ping.exe -t` with no UX
+   - Single monolithic file made features hard to isolate
+
+4. **Implemented v5.0** (modular, winutil-inspired structure):
+
+### New File Structure
+
+```
+NetMaster.ps1                          (entry point, self-elevation, dot-source loader)
+functions/
+  core/
+    Get-NetMasterConfig.ps1            (singleton config hashtable)
+    Utilities.ps1                      (Write-NM, Wait-Key, Invoke-ApiUrl, Get-ActiveAdapters, Show-SectionHeader)
+  features/
+    Get-NetworkStatus.ps1              (live status: IP, GW, DNS, IPv6, public IP via parallel jobs)
+    Manage-Gateway.ps1                 (Switch-Gateway, Clear-DefaultRoutes - internal, not in menu)
+    Set-DNS.ps1                        (Set-DNSConfig, Menu-DNS - 5 providers)
+    Manage-IPv6.ps1                    (Set-IPv6State, Menu-IPv6 - shows per-adapter live state)
+    Get-DeepDiagnostics.ps1            (Menu-Diagnostics - 3-target latency with color thresholds)
+    Invoke-NetworkReset.ps1            (6-step winsock+proxy+ip+dns+arp+renew)
+    Invoke-ContinuousPing.ps1          (PS loop, timestamps, live loss%, graceful Ctrl+C + summary)
+    Get-WifiProfiles.ps1               (Menu-WifiProfiles)
+    Manage-CustomGateway.ps1           (Menu-CustomGateway - CRUD for 0.0.0.0/0 routes)
+  ui/
+    Show-NetMasterUI.ps1               (Show-NetMasterUI live dashboard panel, Show-MainMenu)
+```
+
+### Key Technical Decisions
+
+- **UTF-8 no-BOM safe**: All box-drawing chars use `[char]0xNNNN` runtime escapes so files can be saved as ASCII and parsed safely by PS 5.1 without requiring BOM.
+- **Parallel Public IP fetch**: `Get-NetworkStatus` uses `Start-Job` + `Wait-Job -Timeout 5` to fetch IPv4 and IPv6 public IP concurrently, keeping dashboard load time under 5s.
+- **winutil network reset pattern**: `Invoke-NetworkReset` mirrors `Invoke-WPFFixesNetwork.ps1` using `Start-Process -Wait -NoNewWindow` for each netsh command.
+- **Temp-removed features**: Fiber/4G/DualGW gateway switch logic preserved in `Manage-Gateway.ps1` for future re-enablement but NOT referenced from main menu per spec.
+- **Menu renumbered**: [1] Diagnostics [2] DNS [3] IPv6 [4] Reset [5] Ping [6] WiFi [7] Custom GW [0] Exit
+
+### Verification
+
+- Full PS parser syntax check: all 13 files CLEAN (zero errors).
+- Pattern search confirmed: FIBER, 4G DONGLE, DUAL GATEWAY, EX510, C5v absent from `NetMaster.ps1` and UI module.
+
+### Next Steps
+
+- Re-enable Fiber/4G/Dual GW options by adding calls back to `Switch-Gateway` in the main loop (just add cases to the switch and a menu entry in `Show-MainMenu`) when spec allows.
+- Consider adding a `Compile.ps1` (like winutil) to bundle all modules into a single distributable `NetMaster.dist.ps1`.
+
