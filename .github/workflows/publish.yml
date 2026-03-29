@@ -1,0 +1,137 @@
+name: Publish NetMaster Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: 'Release notes'
+        required: false
+        default: 'Automated release'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: Build & Publish Release
+    runs-on: windows-latest
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+
+      - name: Setup PowerShell
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion
+          Write-Host "PowerShell Ready" -ForegroundColor Green
+
+      - name: Compile NetMaster
+        shell: powershell
+        run: .\Compile.ps1
+        working-directory: ${{ github.workspace }}
+
+      - name: Run Tests
+        shell: powershell
+        run: .\Publish-Workflow.ps1 test
+        working-directory: ${{ github.workspace }}
+
+      - name: Create Release Package
+        shell: powershell
+        run: |
+          $releaseNotes = @"
+          ${{ github.event.inputs.release_notes }}
+          @
+          .\Publish-Workflow.ps1 draft -ReleaseNotes $releaseNotes
+        working-directory: ${{ github.workspace }}
+
+      - name: Extract Version from Tag
+        id: version
+        shell: powershell
+        run: |
+          $tag = "${{ github.ref }}" -replace 'refs/tags/', ''
+          $version = $tag -replace '^v', ''
+          Write-Output "tag=$tag" >> $Env:GITHUB_OUTPUT
+          Write-Output "version=$version" >> $Env:GITHUB_OUTPUT
+
+      - name: Generate Checksums
+        shell: powershell
+        run: |
+          $releaseDir = ".\releases\v${{ steps.version.outputs.version }}"
+          Get-ChildItem $releaseDir -File | ForEach-Object {
+              $hash = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash
+              "$hash`t$($_.Name)"
+          } | Out-File -FilePath "$releaseDir\SHA256SUMS.txt" -Encoding UTF8
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: NetMaster ${{ steps.version.outputs.tag }}
+          draft: false
+          prerelease: ${{ contains(steps.version.outputs.tag, '-rc') || contains(steps.version.outputs.tag, '-alpha') || contains(steps.version.outputs.tag, '-beta') }}
+          files: |
+            releases/v${{ steps.version.outputs.version }}/*
+          body: |
+            # LDL NetMaster ${{ steps.version.outputs.tag }}
+            
+            ${{ github.event.inputs.release_notes || format('Release: {0}', steps.version.outputs.tag) }}
+            
+            ## Installation
+            
+            1. Download `NetMaster.ps1`
+            2. Right-click `Run_NetMaster.bat` and run as administrator
+            3. Or open PowerShell as admin and run:
+            ```powershell
+            Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+            .\NetMaster.ps1
+            ```
+            
+            ## Verification
+            
+            Verify file integrity:
+            ```powershell
+            Get-FileHash NetMaster.ps1 -Algorithm SHA256
+            # Compare output with SHA256SUMS.txt
+            ```
+            
+            ## Features
+            
+            - Network Status Dashboard (IP, DNS, Gateway, IPv6)
+            - Deep Diagnostics & Latency Monitoring
+            - DNS Switcher (Google, Cloudflare, Quad9, Auto)
+            - IPv6 Manager (Enable/Disable)
+            - Network Reset (DNS, ARP, IP, Winsock)
+            - Continuous Ping Monitor
+            - WiFi Profile Manager
+            - Custom Gateway Management
+            
+            ## Requirements
+            
+            - Windows 7 or later
+            - Administrator privileges
+            - PowerShell 3.0+
+            
+            ---
+            **Build**: `${{ github.sha }}`
+            **Workflow**: `${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Post Release Summary
+        shell: powershell
+        run: |
+          Write-Host "`n=== Release Published ===" -ForegroundColor Green
+          Write-Host "Tag: ${{ steps.version.outputs.tag }}" -ForegroundColor Cyan
+          Write-Host "Version: ${{ steps.version.outputs.version }}" -ForegroundColor Cyan
+          Write-Host "URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ steps.version.outputs.tag }}" -ForegroundColor Cyan
+          Write-Host "`nFiles:`n" -ForegroundColor Cyan
+          Get-ChildItem "releases\v${{ steps.version.outputs.version }}" -File | ForEach-Object {
+              $size = $_.Length / 1KB
+              Write-Host "  ✓ $($_.Name) ($([math]::Round($size, 2)) KB)" -ForegroundColor Gray
+          }
