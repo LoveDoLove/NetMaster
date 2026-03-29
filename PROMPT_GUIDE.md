@@ -88,3 +88,29 @@ When creating prompts to rewrite `NetMaster.ps1`, explicitly state "analyze repo
 - **Check Route**: `Get-NetRoute -DestinationPrefix "0.0.0.0/0"`
 - **Set DNS**: `Set-DnsClientServerAddress`
 - **Disable IPv6**: `Disable-NetAdapterBinding -ComponentID ms_tcpip6`
+
+## Prompt Files Order, History & Rules
+
+- Required analysis order (must be enforced every time):
+  1. Analyze the project repository and referenced projects first (explicitly: `winutil/`).
+  2. Then analyze all prompt files and guides in the workspace (`*.prompt.md`, `PROMPT_GUIDE.md`, `ANALYSIS.md`).
+  3. Only after those analyses, apply the rules below and produce changes — always preserve prior analysis history in `ANALYSIS.md`.
+
+- Always use PowerShell for implementation examples and runnable snippets. Mark PowerShell version compatibility (e.g., v5.1+ or PowerShell Core) when relevant.
+
+- When authoring or updating prompts, include evidence of the repository analysis (files inspected, high-level patterns found) before suggesting code changes.
+
+### Rules to apply next time
+
+- Keep history: append any new analysis to `ANALYSIS.md` rather than replacing older notes.
+- Refer to `winutil/` for patterns: modular PowerShell files, `Compile.ps1`, and safety/elevation idioms.
+- Maintain the required main page items (Current IP, DNS, Public IP, Gateway, IPv6 Status) and do not show temporary legacy features in the PowerShell UI.
+- For feature requests include: scope, PowerShell version, target Windows versions, and prioritized list of behaviors.
+
+### Quick checklist for prompt authors
+
+- Step 1: "I inspected `winutil/` and `NetMaster.ps1` — found X patterns"
+- Step 2: "I inspected `*.prompt.md` files — found PUA steering rules and previous prompt history"
+- Step 3: "Proposed change and verification plan (how I will test using PowerShell locally)"
+
+Keep this section as the canonical short-form for what an agent must do before asking clarifying questions.

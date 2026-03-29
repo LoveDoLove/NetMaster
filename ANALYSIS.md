@@ -73,3 +73,26 @@ The migration to PowerShell was driven by:
 1. Use PowerShell-centric design: prefer `Get-Net*`/`Set-Net*` cmdlets, `Try/Catch`, and self-elevation patterns.
 2. Reference `winutil` patterns (modular files + `Compile.ps1`) when refactoring — consider a similar modular layout and a build/compile step to produce a single distributable `NetMaster.ps1`.
 3. When requesting actual code rewrites, provide a prioritized feature list and any constraints (e.g., supported PowerShell version, target Windows versions).
+
+## Prompt Files Analysis (new entries)
+
+- `pua.prompt.md` (PUA Universal Motivation Engine): this steering file enforces a proactive methodology and analysis ordering. It mandates exhaustive investigation, switching approaches when blocked, and preserving analysis history. The PUA file is an instruction-layer for agents and should be preserved in full inside prompt-history entries.
+
+- `PROMPT_GUIDE.md`: contains standards and the required analysis order. It must be consulted after repository inspection. Updated to include an explicit short checklist the agent must output before asking user questions.
+
+## Rules & Actions to Apply Next Time (preserve history)
+
+1. Analyze projects first — explicitly open and read `winutil/` to learn modular layout, `Compile.ps1` patterns, and any helper functions (e.g., `Get-WinUtil*` helpers).
+2. After code analysis, analyze prompt files in this order: `pua.prompt.md`, `PROMPT_GUIDE.md`, then `ANALYSIS.md` (append-only).
+3. Use PowerShell for all runnable examples; note the minimum supported PowerShell version.
+4. Keep a running history section in `ANALYSIS.md` (append a dated entry each time). Do not delete historical entries.
+5. When proposing code changes, provide a verification plan (how to run and test in PowerShell), and list potential side-effects (e.g., IPv6 behavior, DNS caching, adapter metrics).
+
+### Better prompt next time — concise checklist for authors
+
+- Start with: "I reviewed `winutil/` and these files: [list files]. Key findings: [1-3 bullets]."
+- Then: "I reviewed prompt files: `pua.prompt.md`, `PROMPT_GUIDE.md`, `ANALYSIS.md`. Key steering rules: [one-liner]."
+- Then: "Proposed change: [short description]. Verification: [PowerShell verification steps]."
+- Finally: "History: appended to `ANALYSIS.md` on YYYY-MM-DD by [agent name]."
+
+All new analyses must be appended with a date and short signature so the history is traceable.
